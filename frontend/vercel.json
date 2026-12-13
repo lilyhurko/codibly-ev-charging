@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://codibly-ev-charging.onrender.com"
+      "destination": "https://codibly-ev-charging.onrender.com/api/:path*"
     }
   ]
 }
