@@ -1,5 +1,6 @@
 import express from "express";
 import { DateTime } from "luxon"
+import { pool } from "./db"
 import {
   calculateCleanEnergyPercent,
   findBestChargingWindow,
@@ -128,6 +129,19 @@ app.get("/api/energy/best-window", async (req, res) => {
   } catch (error) {
     console.error("Błąd pobierania prognozy ładowania", error)
     res.status(502).json({ error: "Nie udało się pobrać prognozy energetycznej." })
+  }
+})
+
+app.get("/api/chargers", async (_req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, code, location FROM chargers ORDER BY code"
+    )
+
+    res.json({ chargers: result.rows })
+  } catch (error) {
+    console.error("Błąd pobierania ładowarek:", error)
+    res.status(503).json({ error: "Nie udało się pobrać listy ładowarek." })
   }
 })
 
