@@ -7,7 +7,11 @@ import {
   summarizeDay,
   type EnergyInterval,
 } from "./energy"
+import cookieParser from "cookie-parser"
+import { randomUUID } from "node:crypto"
 const app = express();
+app.use(express.json())
+app.use(cookieParser())
 const port = Number(process.env.PORT ?? 3001);
 
 async function fetchEnergyIntervals(
@@ -142,6 +146,125 @@ app.get("/api/chargers", async (_req, res) => {
   } catch (error) {
     console.error("Błąd pobierania ładowarek:", error)
     res.status(503).json({ error: "Nie udało się pobrać listy ładowarek." })
+  }
+})
+
+const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function readOwnerId(cookie: unknown): string | null {
+  return typeof cookie === "string" && uuidV4.test(cookie) ? cookie : null
+}
+
+app.post("/api/reservations", async (req, res) => {
+  const { chargerId, startsAt, hours } = req.body ?? {}
+
+  if (!Number.isSafeInteger(chargerId) || chargerId < 1 || chargerId > 2147483647) {
+    return res.status(400).json({ error: "Podaj poprawny identyfikator ładowarki." })
+  }
+
+  if (!Number.isInteger(hours) || hours < 1 || hours > 6) {
+    return res.status(400).json({ error: "Wybierz od 1 do 6 pełnych godzin." })
+  }
+
+  if (typeof startsAt !== "string" || !/(Z|[+-]\d{2}:\d{2})$/i.test(startsAt)) {
+    return res.status(400).json({ error: "Podaj datę i godzinę ze strefą czasową." })
+  }
+
+  const start = DateTime.fromISO(startsAt, { setZone: true })
+
+  if (!start.isValid || start.toMillis() <= Date.now()) {
+    return res.status(400).json({ error: "Wybierz poprawny termin w przyszłości." })
+  }
+
+const ownerId = readOwnerId(req.cookies.reservationOwner) ?? randomUUID()
+  const end = start.plus({ hours })
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO reservations (charger_id, owner_id, starts_at, ends_at)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, charger_id AS "chargerId",
+                 starts_at AS "startsAt", ends_at AS "endsAt"`,
+      [chargerId, ownerId, start.toUTC().toISO(), end.toUTC().toISO()],
+    )
+
+    res.cookie("reservationOwner", ownerId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/api",
+      maxAge: 90 * 24 * 60 * 60 * 1000,
+    })
+
+    return res.status(201).json({ reservation: result.rows[0] })
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? error.code : undefined
+
+    if (code === "23P01") {
+      return res.status(409).json({ error: "Ta ładowarka jest już zajęta w wybranym terminie." })
+    }
+
+    if (code === "23503") {
+      return res.status(404).json({ error: "Nie znaleziono wybranej ładowarki." })
+    }
+
+    console.error("Błąd tworzenia rezerwacji:", code)
+    return res.status(500).json({ error: "Nie udało się utworzyć rezerwacji." })
+  }
+})
+
+app.get("/api/reservations", async (req, res) => {
+  res.set("Cache-Control", "private, no-store")
+
+  const ownerId = readOwnerId(req.cookies.reservationOwner)
+  if (!ownerId) return res.json({ reservations: [] })
+
+  try {
+    const result = await pool.query(
+      `SELECT r.id, r.charger_id AS "chargerId",
+              c.code AS "chargerCode", c.location,
+              r.starts_at AS "startsAt", r.ends_at AS "endsAt"
+       FROM reservations r
+       JOIN chargers c ON c.id = r.charger_id
+       WHERE r.owner_id = $1
+       ORDER BY r.starts_at, r.id`,
+      [ownerId],
+    )
+
+    return res.json({ reservations: result.rows })
+  } catch (error) {
+    console.error("Błąd pobierania rezerwacji:", error)
+    return res.status(500).json({ error: "Nie udało się pobrać rezerwacji." })
+  }
+})
+
+app.delete("/api/reservations/:id", async (req, res) => {
+  const id = Number(req.params.id)
+
+  if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
+    return res.status(400).json({ error: "Niepoprawny identyfikator rezerwacji." })
+  }
+
+  const ownerId = readOwnerId(req.cookies.reservationOwner)
+  if (!ownerId) {
+    return res.status(404).json({ error: "Nie znaleziono rezerwacji." })
+  }
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM reservations
+       WHERE id = $1 AND owner_id = $2`,
+      [id, ownerId],
+    )
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Nie znaleziono rezerwacji." })
+    }
+
+    return res.status(204).end()
+  } catch (error) {
+    console.error("Błąd anulowania rezerwacji:", error)
+    return res.status(500).json({ error: "Nie udało się anulować rezerwacji." })
   }
 })
 
