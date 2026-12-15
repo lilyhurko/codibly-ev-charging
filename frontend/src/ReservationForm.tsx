@@ -10,16 +10,19 @@ type Charger = {
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export default function ReservationForm({
+  startsAt, setStartsAt, hours, setHours,
   onCreated,
   reservationsVersion,
 }: {
+  startsAt: string;
+  setStartsAt: (value: string) => void;
+  hours: number;
+  setHours: (value: number) => void;
   onCreated: () => void;
   reservationsVersion: number;
 }) {
   const [chargers, setChargers] = useState<Charger[]>([]);
   const [chargerId, setChargerId] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [hours, setHours] = useState(1);
   const [loadingChargers, setLoadingChargers] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -93,7 +96,7 @@ export default function ReservationForm({
 
   return (
     <section>
-      <h2>Zarezerwuj ładowarkę</h2>
+      <h2 id="reservation-heading" tabIndex={-1}>Zarezerwuj ładowarkę</h2>
 
       <form onSubmit={reserve}>
         <fieldset disabled={saving || loadingChargers || chargers.length === 0}>

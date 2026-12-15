@@ -8,8 +8,10 @@ Aplikacja pomaga kierowcy samochodu elektrycznego wybrać porę ładowania na po
 
 1. Rozwiń „Udział źródeł energii” przy jednym z dni. Liczba dostępnych przedziałów pokazuje, jaką część doby obejmuje średnia.
 2. W sekcji „Kiedy naładować auto?” wybierz czas ładowania. Wynik zawiera początek, koniec i średni udział czystej energii w rekomendowanym przedziale.
-3. Wybierz jedną z trzech przykładowych ładowarek w Londynie, Manchesterze lub Bristolu. Sprawdź jej grafik na wybrany dzień i zarezerwuj wolny termin. Formularz pozwala wskazać termin niezależnie od rekomendacji.
-4. W sekcji „Moje rezerwacje” anuluj wpis ikoną kosza. Grafik i lista rezerwacji odświeżą się po zmianie.
+3. Kliknij „Użyj tego terminu”, żeby przenieść początek i czas ładowania do formularza. Sprawdź godzinę w strefie swojej przeglądarki.
+4. Wybierz jedną z trzech przykładowych ładowarek w Londynie, Manchesterze lub Bristolu. Sprawdź jej grafik na wybrany dzień i zarezerwuj wolny termin. Formularz pozwala wskazać termin niezależnie od rekomendacji.
+5. W sekcji „Moje rezerwacje” kliknij ikonę kalendarza obok wpisu. Pobierz plik `.ics` i otwórz go w swojej aplikacji kalendarza.
+6. Aby anulować rezerwację, kliknij ikonę kosza. Grafik i lista rezerwacji odświeżą się po zmianie.
 
 ## Uruchomienie lokalne
 
@@ -81,12 +83,14 @@ npm --prefix frontend run build
 | Zakres | Co sprawdzają testy automatyczne |
 | --- | --- |
 | Backend — 4 testy | Wybór okna przez północ, przerwanie okna przez lukę, średnią dla niepełnego dnia i rozróżnienie braku danych od 0%. Te przypadki wpływają na wynik pokazywany kierowcy. |
-| Frontend — 1 test | Po zmianie wersji rezerwacji komponent grafiku ponownie pobiera dane i pokazuje nowy zajęty przedział. Test podstawia odpowiedzi API i nie wymaga połączenia z bazą. |
+| Frontend — 2 testy | Pierwszy test sprawdza odświeżenie grafiku po zmianie rezerwacji. Drugi sprawdza eksport wydarzenia przechodzącego przez północ: początek i koniec w UTC, identyfikator wydarzenia oraz zapis lokalizacji zawierającej przecinek. |
 
 Ręcznie w Postmanie i przeglądarce sprawdzono również tworzenie, odczyt i anulowanie rezerwacji, zwolnienie terminu po anulowaniu, konflikt na jednej ładowarce, sąsiadujące terminy oraz równoczesne rezerwacje różnych ładowarek. Publiczne wdrożenie sprawdzono przez pełny cykl utworzenia, odczytu i anulowania rezerwacji w tej samej sesji.
 
 ## Dodatki
 
+- Przycisk „Użyj tego terminu” przelicza rekomendację na czas lokalny i uzupełnia formularz. Kierowca wybiera ładowarkę i zatwierdza rezerwację.
+- Eksport pojedynczej rezerwacji do iCalendar (`.ics`) z kodem ładowarki, lokalizacją i godzinami. Po anulowaniu rezerwacji zaimportowany wpis trzeba usunąć z kalendarza osobno.
 - Responsywny układ kart prognozy i formularza rezerwacji.
 - Oznaczenie pokrycia prognozy, np. „19 z 48 przedziałów”, oraz porównanie pełnych dni.
 - Automatyczne odświeżanie listy i grafiku po utworzeniu lub anulowaniu rezerwacji.

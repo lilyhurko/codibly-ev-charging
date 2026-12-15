@@ -136,7 +136,7 @@ select {
 
 .reservation-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -201,4 +201,15 @@ select {
   }
 
   input, select { width: 100%; }
+}
+.calendar-export {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 10px;
+  color: #176345;
+}
+
+.calendar-export:hover, .calendar-export:focus-visible {
+  background: #e7f2eb;
 }

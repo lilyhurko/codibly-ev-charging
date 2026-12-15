@@ -12,7 +12,7 @@ const ukTime = new Intl.DateTimeFormat("pl-PL", {
   timeStyle: "short",
 })
 
-export default function ChargingWindow() {
+export default function ChargingWindow({ onUse }: { onUse: (from: string, hours: number) => void }) {
   const [hours, setHours] = useState(2)
   const [result, setResult] = useState<ChargingWindowResult | null>(null)
   const [message, setMessage] = useState("")
@@ -79,6 +79,7 @@ export default function ChargingWindow() {
               Średni udział czystej energii:{" "}
               <strong>{result.cleanEnergyPercent.toLocaleString("pl-PL")}%</strong>
             </p>
+            <button type="button" onClick={() => onUse(result.from, hours)}>Użyj tego terminu</button>
           </>
         )}
       </div>

@@ -32,6 +32,17 @@ export default function App() {
   const [error, setError] = useState("");
   const [reservationsVersion, setReservationsVersion] = useState(0);
 
+  const [startsAt, setStartsAt] = useState("");
+  const [hours, setHours] = useState(1);
+
+  function applyRecommendedTime(from: string, duration: number) {
+    const start = new Date(from);
+    const local = new Date(start.getTime() - start.getTimezoneOffset() * 60_000);
+    setStartsAt(local.toISOString().slice(0, 16));
+    setHours(duration);
+    document.getElementById("reservation-heading")?.focus();
+  }
+
   function refreshReservations() {
     setReservationsVersion((value) => value + 1);
   }
@@ -129,8 +140,10 @@ export default function App() {
           </section>
         ))}
       </div>
-      <ChargingWindow />
+      <ChargingWindow onUse={applyRecommendedTime} />
       <ReservationForm
+        startsAt={startsAt} setStartsAt={setStartsAt}
+        hours={hours} setHours={setHours}
         onCreated={refreshReservations}
         reservationsVersion={reservationsVersion}
       />
