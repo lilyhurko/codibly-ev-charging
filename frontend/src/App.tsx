@@ -1,46 +1,76 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
+import ChargingWindow from "./ChargingWindow";
+import ReservationForm from "./ReservationForm";
+import MyReservations from "./MyReservations";
 
 type EnergyDay = {
-  date: string
-  intervalCount: number
-  expectedIntervalCount: number
-  cleanEnergyPercent: number | null
-}
+  date: string;
+  intervalCount: number;
+  expectedIntervalCount: number;
+  cleanEnergyPercent: number | null;
+  averageMix: { fuel: string; perc: number }[];
+};
 
 const percentFormat = new Intl.NumberFormat("pl-PL", {
   maximumFractionDigits: 1,
-})
+});
+const fuelLabels: Record<string, string> = {
+  biomass: "Biomasa",
+  coal: "Węgiel",
+  gas: "Gaz",
+  hydro: "Energia wodna",
+  imports: "Import",
+  nuclear: "Energia jądrowa",
+  other: "Pozostałe",
+  solar: "Energia słoneczna",
+  wind: "Wiatr",
+};
 
 export default function App() {
-  const [days, setDays] = useState<EnergyDay[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
+  const [days, setDays] = useState<EnergyDay[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reservationsVersion, setReservationsVersion] = useState(0);
+
+  function refreshReservations() {
+    setReservationsVersion((value) => value + 1);
+  }
 
   useEffect(() => {
-    const controller = new AbortController()
+    const controller = new AbortController();
 
     async function loadDays() {
       try {
         const response = await fetch("/api/energy/daily", {
           signal: controller.signal,
-        })
+        });
 
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const data = await response.json()
-        setDays(data.days)
+        const data = await response.json();
+        setDays(data.days);
       } catch {
         if (!controller.signal.aborted) {
-          setError("Nie udało się pobrać prognozy energetycznej.")
+          setError("Nie udało się pobrać prognozy energetycznej.");
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
+    void loadDays();
+    return () => controller.abort();
+  }, []);
 
-    void loadDays()
-    return () => controller.abort()
-  }, [])
+  const completeDays = days.filter(
+    (day) =>
+      day.intervalCount === day.expectedIntervalCount &&
+      day.cleanEnergyPercent !== null,
+  );
+
+  const highestCompletePercent =
+    completeDays.length > 1
+      ? Math.max(...completeDays.map((day) => day.cleanEnergyPercent ?? 0))
+      : null;
 
   return (
     <main>
@@ -50,7 +80,17 @@ export default function App() {
 
       {days.map((day) => (
         <section key={day.date}>
-          <h2><time dateTime={day.date}>{day.date}</time></h2>
+          <h2>
+            <time dateTime={day.date}>{day.date}</time>
+          </h2>
+
+          {highestCompletePercent !== null &&
+            day.intervalCount === day.expectedIntervalCount &&
+            day.cleanEnergyPercent === highestCompletePercent && (
+              <p>
+                <strong>Najczystszy dzień z pełnymi danymi</strong>
+              </p>
+            )}
 
           {day.cleanEnergyPercent === null ? (
             <p>Brak danych</p>
@@ -64,12 +104,37 @@ export default function App() {
                 {day.intervalCount === day.expectedIntervalCount
                   ? "Pełne dane"
                   : "Dane częściowe"}
-                {" · "}{day.intervalCount} z {day.expectedIntervalCount} przedziałów
+                {" · "}
+                {day.intervalCount} z {day.expectedIntervalCount} przedziałów
               </p>
             </>
           )}
+          {day.averageMix.length > 0 && (
+            <details>
+              <summary>Udział źródeł energii</summary>
+              <ul>
+                {[...day.averageMix]
+                  .sort((a, b) => b.perc - a.perc)
+                  .map(({ fuel, perc }) => (
+                    <li key={fuel}>
+                      {fuelLabels[fuel] ?? fuel}:{" "}
+                      <strong>{percentFormat.format(perc)}%</strong>
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
         </section>
       ))}
+      <ChargingWindow />
+      <ReservationForm
+        onCreated={refreshReservations}
+        reservationsVersion={reservationsVersion}
+      />
+      <MyReservations
+        onCanceled={refreshReservations}
+        reservationsVersion={reservationsVersion}
+      />
     </main>
-  )
+  );
 }

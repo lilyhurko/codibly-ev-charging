@@ -268,6 +268,53 @@ app.delete("/api/reservations/:id", async (req, res) => {
   }
 })
 
+app.get("/api/chargers/:id/schedule", async (req, res) => {
+  const chargerId = Number(req.params.id);
+  const { date, zone = "Europe/London" } = req.query;
+
+  if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(chargerId) ||
+      chargerId < 1 || chargerId > 2147483647) {
+    return res.status(400).json({ error: "Niepoprawny identyfikator ładowarki." });
+  }
+
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      typeof zone !== "string") {
+    return res.status(400).json({ error: "Podaj datę w formacie RRRR-MM-DD i strefę czasową." });
+  }
+
+  const start = DateTime.fromISO(date, { zone }).startOf("day");
+  if (!start.isValid) {
+    return res.status(400).json({ error: "Niepoprawna data lub strefa czasowa." });
+  }
+  const end = start.plus({ days: 1 });
+
+  try {
+    const charger = await pool.query(
+      "SELECT id, code FROM chargers WHERE id = $1",
+      [chargerId],
+    );
+
+    if (charger.rowCount === 0) {
+      return res.status(404).json({ error: "Nie znaleziono ładowarki." });
+    }
+
+    const result = await pool.query(
+      `SELECT starts_at AS "startsAt", ends_at AS "endsAt"
+       FROM reservations
+       WHERE charger_id = $1
+         AND starts_at < $3
+         AND ends_at > $2
+       ORDER BY starts_at`,
+      [chargerId, start.toUTC().toISO(), end.toUTC().toISO()],
+    );
+
+    res.set("Cache-Control", "no-store");
+    return res.json({ charger: charger.rows[0], date, zone, slots: result.rows });
+  } catch {
+    return res.status(500).json({ error: "Nie udało się pobrać zajętych terminów." });
+  }
+});
+
 app.listen(port, () => {
   console.log(`Backend działa na http://localhost:${port}`);
 });
