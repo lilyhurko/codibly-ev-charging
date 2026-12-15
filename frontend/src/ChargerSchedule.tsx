@@ -63,24 +63,47 @@ export default function ChargerSchedule({
 
     void loadSchedule();
     return () => controller.abort();
-}, [chargerId, date, refresh, reservationsVersion]);
+  }, [chargerId, date, refresh, reservationsVersion]);
 
   if (!chargerId) return null;
 
   return (
     <section>
       <h3>Grafik wybranej ładowarki</h3>
-      <label>
-        Dzień{" "}
-        <input
-          type="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-        />
-      </label>{" "}
-      <button type="button" onClick={() => setRefresh((value) => value + 1)}>
-        Odśwież grafik
-      </button>
+      <div className="schedule-controls">
+        <label>
+          Dzień
+          <input
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
+        </label>
+
+        <button
+          type="button"
+          className="refresh-schedule"
+          aria-label="Odśwież grafik"
+          title="Odśwież grafik"
+          disabled={!date || status === "loading"}
+          onClick={() => setRefresh((value) => value + 1)}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 7v5h-5M4 17v-5h5" />
+            <path d="M5.2 8a7.5 7.5 0 0 1 12.4-2L20 9M4 15l2.4 3A7.5 7.5 0 0 0 18.8 16" />
+          </svg>
+        </button>
+      </div>
       {date && (
         <div aria-live="polite">
           {status === "loading" && <p>Ładowanie grafiku…</p>}
