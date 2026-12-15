@@ -77,55 +77,58 @@ export default function App() {
       <h1>Miks energetyczny Wielkiej Brytanii</h1>
       {loading && <p>Ładowanie prognozy…</p>}
       {error && <p role="alert">{error}</p>}
+      <div className="energy-grid">
+        {days.map((day) => (
+          <section key={day.date}>
+            <h2>
+              <time dateTime={day.date}>{day.date}</time>
+            </h2>
 
-      {days.map((day) => (
-        <section key={day.date}>
-          <h2>
-            <time dateTime={day.date}>{day.date}</time>
-          </h2>
+            {highestCompletePercent !== null &&
+              day.intervalCount === day.expectedIntervalCount &&
+              day.cleanEnergyPercent === highestCompletePercent && (
+                <p>
+                  <strong>Najczystszy dzień z pełnymi danymi</strong>
+                </p>
+              )}
 
-          {highestCompletePercent !== null &&
-            day.intervalCount === day.expectedIntervalCount &&
-            day.cleanEnergyPercent === highestCompletePercent && (
-              <p>
-                <strong>Najczystszy dzień z pełnymi danymi</strong>
-              </p>
+            {day.cleanEnergyPercent === null ? (
+              <p>Brak danych</p>
+            ) : (
+              <>
+                <p>
+                  Udział czystej energii:{" "}
+                  <strong>
+                    {percentFormat.format(day.cleanEnergyPercent)}%
+                  </strong>
+                </p>
+                <p>
+                  {day.intervalCount === day.expectedIntervalCount
+                    ? "Pełne dane"
+                    : "Dane częściowe"}
+                  {" · "}
+                  {day.intervalCount} z {day.expectedIntervalCount} przedziałów
+                </p>
+              </>
             )}
-
-          {day.cleanEnergyPercent === null ? (
-            <p>Brak danych</p>
-          ) : (
-            <>
-              <p>
-                Udział czystej energii:{" "}
-                <strong>{percentFormat.format(day.cleanEnergyPercent)}%</strong>
-              </p>
-              <p>
-                {day.intervalCount === day.expectedIntervalCount
-                  ? "Pełne dane"
-                  : "Dane częściowe"}
-                {" · "}
-                {day.intervalCount} z {day.expectedIntervalCount} przedziałów
-              </p>
-            </>
-          )}
-          {day.averageMix.length > 0 && (
-            <details>
-              <summary>Udział źródeł energii</summary>
-              <ul>
-                {[...day.averageMix]
-                  .sort((a, b) => b.perc - a.perc)
-                  .map(({ fuel, perc }) => (
-                    <li key={fuel}>
-                      {fuelLabels[fuel] ?? fuel}:{" "}
-                      <strong>{percentFormat.format(perc)}%</strong>
-                    </li>
-                  ))}
-              </ul>
-            </details>
-          )}
-        </section>
-      ))}
+            {day.averageMix.length > 0 && (
+              <details>
+                <summary>Udział źródeł energii</summary>
+                <ul>
+                  {[...day.averageMix]
+                    .sort((a, b) => b.perc - a.perc)
+                    .map(({ fuel, perc }) => (
+                      <li key={fuel}>
+                        {fuelLabels[fuel] ?? fuel}:{" "}
+                        <strong>{percentFormat.format(perc)}%</strong>
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
+          </section>
+        ))}
+      </div>
       <ChargingWindow />
       <ReservationForm
         onCreated={refreshReservations}

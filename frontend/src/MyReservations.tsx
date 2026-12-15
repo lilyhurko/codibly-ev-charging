@@ -92,24 +92,45 @@ export default function MyReservations({
       {reservations.length > 0 && (
         <>
           <p>Godziny w strefie {dateFormat.resolvedOptions().timeZone}</p>
-          <ul>
-            {reservations.map((item) => (
-              <li key={item.id}>
-                <strong>{item.chargerCode}</strong> — {item.location}
-                <br />
-                {dateFormat.formatRange(
-                  new Date(item.startsAt),
-                  new Date(item.endsAt),
-                )}{" "}
-                <button
-                  type="button"
-                  disabled={cancelingId !== null}
-                  onClick={() => cancelReservation(item.id)}
-                >
-                  {cancelingId === item.id ? "Anulowanie…" : "Anuluj"}
-                </button>
-              </li>
-            ))}
+          <ul className="reservation-list">
+            {reservations.map((item) => {
+              const term = dateFormat.formatRange(
+                new Date(item.startsAt),
+                new Date(item.endsAt),
+              );
+
+              return (
+                <li key={item.id} className="reservation-row">
+                  <div>
+                    <strong>{item.chargerCode}</strong> — {item.location}
+                    <div className="reservation-time">{term}</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cancel-reservation"
+                    aria-label={`Anuluj rezerwację ${item.chargerCode}, ${term}`}
+                    title="Anuluj rezerwację"
+                    disabled={cancelingId !== null}
+                    onClick={() => cancelReservation(item.id)}
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6" />
+                    </svg>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
